@@ -1859,8 +1859,8 @@ Returns the index of the first element for which `p` returns `true`, or `none` i
 element.
 
 Examples:
-* `[7, 6, 5, 8, 1, 2, 6].findIdx (· < 5) = some 4`
-* `[7, 6, 5, 8, 1, 2, 6].findIdx (· < 1) = none`
+* `[7, 6, 5, 8, 1, 2, 6].findIdx? (· < 5) = some 4`
+* `[7, 6, 5, 8, 1, 2, 6].findIdx? (· < 1) = none`
 -/
 @[inline]
 def findIdx? (p : α → Bool) (l : List α) : Option Nat :=
