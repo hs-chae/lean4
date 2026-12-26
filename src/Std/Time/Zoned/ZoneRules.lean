@@ -195,13 +195,20 @@ namespace RecurringRule
 private def transitionUtcSeconds (rule : TransitionRule) (year : Year.Offset) (wallOffset : Offset) : Second.Offset :=
   (TransitionSpec.toEpochDay rule.spec year).toSeconds + rule.time - wallOffset.second
 
+-- Recover the rule's calendar year by undoing the wall-clock and UTC shifts.
+-- The nominal day can extend to Jan 1 of the next year (zero-based day 365).
+private def latestTransition (r : TransitionRule) (o : Offset) (secs : Second.Offset) :
+    Second.Offset × Year.Offset :=
+  let day := Day.Offset.ofSeconds (secs + o.second - r.time)
+  let y := (PlainDate.ofEpochDay day).year
+  let curr := transitionUtcSeconds r y o
+  if curr ≤ secs then (curr, y) else (transitionUtcSeconds r (y - 1) o, y - 1)
+
 /--
 Returns the `TimeZone` in effect for this `RecurringRule` at the given `Timestamp`.
 
-If no DST rule is defined, or if either transition rule is missing, the standard zone is returned
-unconditionally. Otherwise the function computes the UTC timestamps at which DST starts and ends
-for the year containing `tm`, and returns the DST zone when the timestamp falls inside the DST
-interval (accounting for rules that wrap across a year boundary in the Southern Hemisphere).
+If either transition is missing, returns the standard zone. Otherwise compares the most
+recent start and end, which may belong to rule years different from the UTC year.
 -/
 def timezoneAt (rule : RecurringRule) (tm : Timestamp) : TimeZone := Id.run do
   let stdTz := TimeZone.mk rule.stdOffset rule.stdName rule.stdName false
@@ -211,19 +218,12 @@ def timezoneAt (rule : RecurringRule) (tm : Timestamp) : TimeZone := Id.run do
   let some startRule := dst.start | return stdTz
   let some endRule   := dst.end_  | return stdTz
 
-  let secs := tm.toSecondsSinceUnixEpoch
+  let secs := Second.Offset.ofInt (tm.toNanosecondsSinceUnixEpoch.val / 1000000000)
 
-  let year  := PlainDate.ofEpochDay (Day.Offset.ofSeconds secs) |>.year
-
-  -- DST-start wall clock is standard time; DST-end wall clock is DST time (POSIX §8.3).
-  let dstStart := transitionUtcSeconds startRule year rule.stdOffset
-  let dstEnd   := transitionUtcSeconds endRule year dst.offset
-
-  if dstStart ≤ dstEnd then
-    if dstStart ≤ secs && secs < dstEnd then dstTz else stdTz
-  else
-    -- Southern Hemisphere: DST spans the year boundary
-    if secs < dstEnd || dstStart ≤ secs then dstTz else stdTz
+  let (start, sy) := latestTransition startRule rule.stdOffset secs
+  let (stop, ey) := latestTransition endRule dst.offset secs
+  -- A start coinciding with the preceding year's end keeps all-year DST in effect.
+  if stop < start || (stop == start && ey < sy) then dstTz else stdTz
 
 end RecurringRule
 
