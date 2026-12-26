@@ -218,14 +218,14 @@ def addMilliseconds (t : Duration) (s : Millisecond.Offset) : Duration :=
   t.add (ofNanoseconds s.toNanoseconds)
 
 /--
-Adds a `Millisecond.Offset` to a `Duration`
+Subtracts a `Millisecond.Offset` from a `Duration`
 -/
 @[inline]
 def subMilliseconds (t : Duration) (s : Millisecond.Offset) : Duration :=
   t.sub (ofNanoseconds s.toNanoseconds)
 
 /--
-Adds a `Nanosecond.Offset` to a `Duration`
+Subtracts a `Nanosecond.Offset` from a `Duration`
 -/
 @[inline]
 def subNanoseconds (t : Duration) (s : Nanosecond.Offset) : Duration :=

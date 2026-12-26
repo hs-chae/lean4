@@ -130,7 +130,7 @@ def toNanosecondsSinceUnixEpoch (tm : Timestamp) : Nanosecond.Offset :=
   nanos
 
 /--
-Converts a `Timestamp` to nanoseconds as `Millisecond.Offset`.
+Converts a `Timestamp` to milliseconds as `Millisecond.Offset`.
 -/
 @[inline]
 def toMillisecondsSinceUnixEpoch (tm : Timestamp) : Millisecond.Offset :=
